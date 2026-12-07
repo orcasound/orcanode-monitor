@@ -59,7 +59,7 @@
             else
             {
                 <td style="background-color: @Model.NodeS3BackgroundColor(item)">
-                        <a href="https://allenneuraldynamics.github.io/s3-browser/?path=audio-orcasound-net/@item.S3NodeName/" style="color: @Model.NodeS3TextColor(item)" target="_blank">
+                        <a href="https://allenneuraldynamics.github.io/s3-browser/?path=@item.S3Bucket/@item.S3NodeName/" style="color: @Model.NodeS3TextColor(item)" target="_blank">
                         @Html.DisplayFor(modelItem => item.S3StreamStatus)
                     </a>
                 </td>
