@@ -401,7 +401,7 @@ namespace OrcanodeMonitor.Models
             get
             {
                 string? maxHealthyLagMinutesString = Fetcher.Configuration?["ORCASOUND_MAX_HEALTHY_LAG_MINUTES"];
-                int maxHealthyLagMinutes = int.TryParse(maxHealthyLagMinutesString, out var minutes) ? minutes : 5;
+                int maxHealthyLagMinutes = (int.TryParse(maxHealthyLagMinutesString, out var minutes) && (minutes > 0)) ? minutes : 5;
                 return TimeSpan.FromMinutes(maxHealthyLagMinutes);
             }
         }
