@@ -391,6 +391,27 @@ namespace OrcanodeMonitor.Models
             }
         }
 
+        /// <summary>
+        /// Gets the maximum lag considered healthy for an orcanode.
+        /// </summary>
+        /// <remarks>The value is read from the ORCASOUND_MAX_HEALTHY_LAG_MINUTES configuration setting.
+        /// If the setting is missing or invalid, it defaults to 5 minutes.</remarks>
+        private static TimeSpan MaxHealthyLagMinutes
+        {
+            get
+            {
+                string? maxHealthyLagMinutesString = Fetcher.Configuration?["ORCASOUND_MAX_HEALTHY_LAG_MINUTES"];
+                int maxHealthyLagMinutes = int.TryParse(maxHealthyLagMinutesString, out var minutes) ? minutes : 5;
+                return TimeSpan.FromMinutes(maxHealthyLagMinutes);
+            }
+        }
+
+        /// <summary>
+        /// Formats a time span as a concise human-readable duration.
+        /// </summary>
+        /// <remarks>Durations of at least one day are represented as whole days.</remarks>
+        /// <param name="ts">The time span to format.</param>
+        /// <returns>A duration string using days, hours, minutes, and seconds; durations of less than one second return "0s".</returns>
         public static string FormatTimeSpan(TimeSpan ts)
         {
             string result = string.Empty;
@@ -428,10 +449,22 @@ namespace OrcanodeMonitor.Models
         /// The disk usage percentage.
         /// </summary>
         public long DiskUsagePercentage => (DiskCapacity > 0) ? (100 * DiskUsed / DiskCapacity) : 0;
+
+        /// <summary>
+        /// Gets the disk usage rounded to gigabytes.
+        /// </summary>
         public long DiskUsedInGigs => (long)Math.Round(DiskUsed / 1000000000.0);
+
+        /// <summary>
+        /// Gets the disk capacity in gigabytes.
+        /// </summary>
         public long DiskCapacityInGigs => (long)Math.Round(DiskCapacity / 1000000_000.0);
 
-
+        /// <summary>
+        /// Gets the current Dataplicity connection status.
+        /// </summary>
+        /// <remarks>The status is Absent when no Dataplicity serial is configured, Unknown when the
+        /// online status is unavailable, Online when Dataplicity is online, and Offline otherwise.</remarks>
         public OrcanodeOnlineStatus DataplicityConnectionStatus
         {
             get
@@ -467,6 +500,12 @@ namespace OrcanodeMonitor.Models
             }
         }
 
+        /// <summary>
+        /// Determines whether the process has been running continuously for more than 20 minutes.
+        /// </summary>
+        /// <param name="runningSince">The UTC timestamp when the process began running.</param>
+        /// <returns><see langword="true"/> if <paramref name="runningSince"/> has a value and the elapsed running time exceeds
+        /// 20 minutes; otherwise, <see langword="false"/>.</returns>
         private bool IsStable(DateTime? runningSince)
         {
             if (runningSince.HasValue)
@@ -490,6 +529,11 @@ namespace OrcanodeMonitor.Models
         /// </summary>
         private bool IsPodsAIStable => IsStable(PodsAIInferencePodRunningSince);
 
+        /// <summary>
+        /// Gets the current online status of the OrcaHello inference.
+        /// </summary>
+        /// <remarks>The status is determined by the OrcaHello configuration, inference pod readiness,
+        /// restart stability, audio lag, and lag availability.</remarks>
         public OrcanodeOnlineStatus OrcaHelloStatus
         {
             get
@@ -506,7 +550,7 @@ namespace OrcanodeMonitor.Models
                 {
                     return OrcanodeOnlineStatus.Unstable;
                 }
-                if ((OrcaHelloInferencePodLag ?? TimeSpan.Zero) > TimeSpan.FromMinutes(5))
+                if ((OrcaHelloInferencePodLag ?? TimeSpan.Zero) > MaxHealthyLagMinutes)
                 {
                     return OrcanodeOnlineStatus.Lagged;
                 }
@@ -519,6 +563,9 @@ namespace OrcanodeMonitor.Models
             }
         }
 
+        /// <summary>
+        /// Gets the online status of the Pods AI inference pod.
+        /// </summary>
         public OrcanodeOnlineStatus PodsAIStatus
         {
             get
@@ -535,7 +582,7 @@ namespace OrcanodeMonitor.Models
                 {
                     return OrcanodeOnlineStatus.Unstable;
                 }
-                if ((PodsAIInferencePodLag ?? TimeSpan.Zero) > TimeSpan.FromMinutes(5))
+                if ((PodsAIInferencePodLag ?? TimeSpan.Zero) > MaxHealthyLagMinutes)
                 {
                     return OrcanodeOnlineStatus.Lagged;
                 }
@@ -548,6 +595,9 @@ namespace OrcanodeMonitor.Models
             }
         }
 
+        /// <summary>
+        /// Gets the online status of the Orcasound service.
+        /// </summary>
         public OrcanodeOnlineStatus OrcasoundStatus
         {
             get
@@ -564,6 +614,13 @@ namespace OrcanodeMonitor.Models
             }
         }
 
+        /// <summary>
+        /// Gets the current status of the S3 audio stream.
+        /// </summary>
+        /// <remarks>The status is absent when recording or manifest timestamps are unavailable,
+        /// unauthorized when the latest recording timestamp is the minimum value, and offline when the manifest is
+        /// older than the maximum upload delay. The status also becomes online when absent audio status is associated
+        /// with a nonzero audio standard deviation.</remarks>
         public OrcanodeOnlineStatus S3StreamStatus
         {
             get
@@ -595,6 +652,9 @@ namespace OrcanodeMonitor.Models
             }
         }
 
+        /// <summary>
+        /// Gets the deployment type associated with the node.
+        /// </summary>
         public string Type
         {
             get
@@ -624,6 +684,9 @@ namespace OrcanodeMonitor.Models
         // Convert to a display string.
         public static string GetStatusString(OrcanodeOnlineStatus status) => (status == OrcanodeOnlineStatus.Online) ? OnlineString : status.ToString().ToUpper();
 
+        /// <summary>
+        /// Gets the display status of the Orcasound stream.
+        /// </summary>
         public string OrcasoundOnlineStatusString
         {
             get
@@ -636,6 +699,12 @@ namespace OrcanodeMonitor.Models
             }
         }
 
+        /// <summary>
+        /// Gets whether the container should be restarted during the current polling window.
+        /// </summary>
+        /// <remarks>The node must be online through Dataplicity and have an offline or silent S3 stream
+        /// status. Reboot eligibility is limited to the configured polling interval after the configured hourly
+        /// offset.</remarks>
         public bool NeedsRebootForContainerRestart
         {
             get
@@ -828,6 +897,11 @@ namespace OrcanodeMonitor.Models
             return s3Name;
         }
 
+        /// <summary>
+        /// Gets a display string representing the OrcaHello status.
+        /// </summary>
+        /// <remarks>Returns the formatted inference pod lag when the node status is lagged or online and
+        /// lag information is available; otherwise, returns the status name.</remarks>
         public string OrcaHelloStatusString
         {
             get
@@ -842,6 +916,9 @@ namespace OrcanodeMonitor.Models
             }
         }
 
+        /// <summary>
+        /// Gets a human-readable status for the Pods AI inference pod.
+        /// </summary>
         public string PodsAIStatusString
         {
             get
