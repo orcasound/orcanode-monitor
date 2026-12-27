@@ -92,6 +92,58 @@ namespace Test
         }
 
         [TestMethod]
+        [DoNotParallelize]
+        [DataRow("10", 599, OrcanodeOnlineStatus.Online)]
+        [DataRow("10", 600, OrcanodeOnlineStatus.Online)]
+        [DataRow("10", 601, OrcanodeOnlineStatus.Lagged)]
+        [DataRow(null, 300, OrcanodeOnlineStatus.Online)]
+        [DataRow(null, 301, OrcanodeOnlineStatus.Lagged)]
+        [DataRow("invalid", 300, OrcanodeOnlineStatus.Online)]
+        [DataRow("invalid", 301, OrcanodeOnlineStatus.Lagged)]
+        [DataRow("0", 300, OrcanodeOnlineStatus.Online)]
+        [DataRow("0", 301, OrcanodeOnlineStatus.Lagged)]
+        [DataRow("-1", 300, OrcanodeOnlineStatus.Online)]
+        [DataRow("-1", 301, OrcanodeOnlineStatus.Lagged)]
+        [DataRow("2147483648", 300, OrcanodeOnlineStatus.Online)]
+        [DataRow("2147483648", 301, OrcanodeOnlineStatus.Lagged)]
+        public void TestInferenceStatusesUseConfiguredHealthyLag(
+            string? configuredMinutes, int lagSeconds, OrcanodeOnlineStatus expectedStatus)
+        {
+            var settings = new Dictionary<string, string?>();
+            if (configuredMinutes != null)
+            {
+                settings["ORCASOUND_MAX_HEALTHY_LAG_MINUTES"] = configuredMinutes;
+            }
+            var configuration = Microsoft.Extensions.Configuration.MemoryConfigurationBuilderExtensions.AddInMemoryCollection(
+                new Microsoft.Extensions.Configuration.ConfigurationBuilder(), settings).Build();
+            var configField = typeof(Fetcher).GetField("_config",
+                System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!;
+            object? previousConfiguration = configField.GetValue(null);
+            try
+            {
+                // Fetcher.Initialize also changes shared HTTP clients, so replace only configuration.
+                configField.SetValue(null, configuration);
+                var lag = TimeSpan.FromSeconds(lagSeconds);
+                var node = new Orcanode
+                {
+                    OrcaHelloId = "test-id",
+                    OrcaHelloInferencePodReady = true,
+                    OrcaHelloInferencePodLag = lag,
+                    PodsAIId = "test-id",
+                    PodsAIInferencePodReady = true,
+                    PodsAIInferencePodLag = lag
+                };
+
+                Assert.AreEqual(expectedStatus, node.OrcaHelloStatus, "OrcaHello status");
+                Assert.AreEqual(expectedStatus, node.PodsAIStatus, "PODS-AI status");
+            }
+            finally
+            {
+                configField.SetValue(null, previousConfiguration);
+            }
+        }
+
+        [TestMethod]
         public void TestEnvironmentVariableDefaultThreshold()
         {
             // Test that the default threshold is used when environment variable is not set.

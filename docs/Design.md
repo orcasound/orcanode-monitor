@@ -123,6 +123,8 @@ use the appropriate environment variable configuration settings there.
 
 **KUBERNETES_TOKEN**: The Kubernetes token, for checking Inference System status.  The value can be obtained from a ~/.kube/config file.
 
+**ORCASOUND_MAX_HEALTHY_LAG_MINUTES**: The maximum number of minutes that inference pod lag can still be considered healthy (green). Default: 5.
+
 **MEZMO_LOG_SECONDS**: The number of seconds of Mezmo logs to check for activity. Default: 60
 
 **ORCANODE_MONITOR_READONLY**: If set to "true", the Cosmos database is not updated by the Orcanode Monitor service. The service will continue to read data but will skip all database write operations. Default: false
