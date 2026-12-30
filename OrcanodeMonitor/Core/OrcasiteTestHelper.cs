@@ -156,6 +156,10 @@ namespace OrcanodeMonitor.Core
             }
         }
 
+        /// <summary>
+        /// Loads and parses the sample machine detections JSON document.
+        /// </summary>
+        /// <returns>A list containing the cloned root element of the sample machine detections document.</returns>
         public static List<JsonElement> GetSampleMachineDetections()
         {
             string sampleMachineDetections = GetStringFromFile("MachineDetections.json");
@@ -167,6 +171,12 @@ namespace OrcanodeMonitor.Core
             return documents;
         }
 
+        /// <summary>
+        /// Creates a mock Kubernetes pod for testing.
+        /// </summary>
+        /// <param name="containerName">The container name.</param>
+        /// <param name="namespaceName">The Kubernetes namespace name.</param>
+        /// <returns>A mock pod configured with the container, resources, node, and running status.</returns>
         private static V1Pod CreateMockPod(string containerName, string namespaceName)
         {
             return new V1Pod
@@ -219,6 +229,13 @@ namespace OrcanodeMonitor.Core
             };
         }
 
+        /// <summary>
+        /// Creates mock container usage information.
+        /// </summary>
+        /// <param name="containerName">The container name.</param>
+        /// <param name="namespaceName">The Kubernetes namespace name.</param>
+        /// <returns>A mock container information object with metadata, a UTC timestamp, a measurement window, and CPU and memory
+        /// usage.</returns>
         private static dynamic CreateMockContainerInfo(string containerName, string namespaceName)
         {
             return new

@@ -9,6 +9,13 @@ namespace OrcanodeMonitor.Core
         private readonly IServiceScopeFactory _scopeFactory;
         private readonly InferenceSystemFetcher _inferenceSystemFetcher;
         const int _defaultFrequencyToPollInMinutes = 5;
+
+        /// <summary>
+        /// Gets the interval between polling operations.
+        /// </summary>
+        /// <remarks>The <c>ORCASOUND_POLL_FREQUENCY_IN_MINUTES</c> configuration setting specifies the
+        /// polling frequency in minutes. When the setting is missing or invalid, the default polling frequency is
+        /// used.</remarks>
         public static TimeSpan FrequencyToPoll
         {
             get
@@ -18,6 +25,10 @@ namespace OrcanodeMonitor.Core
                 return TimeSpan.FromMinutes(frequencyToPollInMinutes);
             }
         }
+
+        /// <summary>
+        /// Gets the number of polls performed per day.
+        /// </summary>
         public static double PollsPerDay
         {
             get
@@ -37,6 +48,13 @@ namespace OrcanodeMonitor.Core
             _inferenceSystemFetcher = inferenceSystemFetcher;
         }
 
+        /// <summary>
+        /// Executes the background task repeatedly until cancellation is requested.
+        /// </summary>
+        /// <remarks>The task executes immediately, waits for the configured polling interval between
+        /// executions, and logs execution failures.</remarks>
+        /// <param name="stoppingToken">The token that signals the background task to stop.</param>
+        /// <returns>A task that represents the asynchronous execution of the background task.</returns>
         protected override async Task ExecuteAsync(CancellationToken stoppingToken)
         {
             while (!stoppingToken.IsCancellationRequested)
@@ -56,6 +74,13 @@ namespace OrcanodeMonitor.Core
             }
         }
 
+        /// <summary>
+        /// Executes a background monitoring cycle that refreshes orcanode status and performs related maintenance
+        /// checks.
+        /// </summary>
+        /// <remarks>Orcasound data is refreshed first because it is authoritative for the orcanode
+        /// list.</remarks>
+        /// <returns>A task that completes when all monitoring updates and reboot checks finish.</returns>
         private new async Task ExecuteTask()
         {
             _logger.LogInformation("Background task executed.");

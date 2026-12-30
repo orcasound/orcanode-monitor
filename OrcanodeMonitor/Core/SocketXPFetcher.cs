@@ -343,12 +343,24 @@ namespace OrcanodeMonitor.Core
             }
         }
 
+        /// <summary>
+        /// Records the node's current SocketXP connection status as an orcanode event.
+        /// </summary>
+        /// <param name="context">The monitor context used to store the event.</param>
+        /// <param name="node">The node whose SocketXP connection status is recorded.</param>
+        /// <param name="logger">The logger used while adding the event.</param>
         private static void AddSocketXPConnectionStatusEvent(IOrcanodeMonitorContext context, Orcanode node, ILogger logger)
         {
             string value = node.SocketXPConnectionStatus.ToString();
             Fetcher.AddOrcanodeEvent(context, logger, node, OrcanodeEventTypes.SocketXPConnection, value);
         }
 
+        /// <summary>
+        /// Adds an SD card capacity change event for the specified orcanode.
+        /// </summary>
+        /// <param name="context">The monitor context used to record the event.</param>
+        /// <param name="node">The orcanode whose disk capacity is recorded.</param>
+        /// <param name="logger">The logger used while adding the event.</param>
         private static void AddDiskCapacityChangeEvent(IOrcanodeMonitorContext context, Orcanode node, ILogger logger)
         {
             string value = string.Format("{0}G", node.DiskCapacityInGigs);
