@@ -388,6 +388,14 @@ namespace OrcanodeMonitor.Core
             }
         }
 
+        /// <summary>
+        /// Updates S3 data for all configured orcanode nodes.
+        /// </summary>
+        /// <remarks>The last-updated timestamp is set to the current UTC time after successful
+        /// processing. Exceptions are logged.</remarks>
+        /// <param name="context">The monitor context containing the orcanode data.</param>
+        /// <param name="logger">The logger used to report update failures.</param>
+        /// <returns>A task that represents the asynchronous update operation.</returns>
         public async static Task UpdateS3DataAsync(IOrcanodeMonitorContext context, ILogger logger)
         {
             try
@@ -432,6 +440,12 @@ namespace OrcanodeMonitor.Core
             return UtcToLocalDateTime(UnixTimeStampToDateTimeUtc(unixTimeStamp));
         }
 
+        /// <summary>
+        /// Converts a UTC date and time to Pacific local time.
+        /// </summary>
+        /// <remarks>An unspecified DateTimeKind is treated as UTC before conversion.</remarks>
+        /// <param name="utcDateTime">The UTC date and time to convert.</param>
+        /// <returns>The converted Pacific local date and time, or <see langword="null"/> if utcDateTime has no value.</returns>
         public static DateTime? UtcToLocalDateTime(DateTime? utcDateTime)
         {
             if (!utcDateTime.HasValue)
@@ -461,6 +475,12 @@ namespace OrcanodeMonitor.Core
             return UnixTimeStampToDateTimeUtc(unixTimeStamp);
         }
 
+        /// <summary>
+        /// Converts a date and time to its Unix timestamp.
+        /// </summary>
+        /// <remarks>The value is converted to Coordinated Universal Time before calculation.</remarks>
+        /// <param name="dateTime">The date and time to convert.</param>
+        /// <returns>The number of seconds elapsed since the Unix epoch.</returns>
         public static long DateTimeToUnixTimeStamp(DateTime dateTime)
         {
             DateTime utcTime = dateTime.ToUniversalTime();
@@ -479,6 +499,14 @@ namespace OrcanodeMonitor.Core
             }
         }
 
+        /// <summary>
+        /// Gets the latest S3 timestamp for an Orcanode.
+        /// </summary>
+        /// <remarks>The timestamp is read from the node's latest.txt object in its S3 bucket.</remarks>
+        /// <param name="node">The Orcanode whose S3 timestamp is retrieved.</param>
+        /// <param name="updateNode">Whether to update the node's latest recorded timestamp when the S3 object is missing or access is denied.</param>
+        /// <param name="logger">The logger used to record S3 retrieval errors.</param>
+        /// <returns>A timestamp result when available; otherwise, null.</returns>
         public async static Task<TimestampResult?> GetLatestS3TimestampAsync(Orcanode node, bool updateNode, ILogger logger)
         {
             string url = "https://" + node.S3Bucket + ".s3.amazonaws.com/" + node.S3NodeName + "/latest.txt";
@@ -590,6 +618,14 @@ namespace OrcanodeMonitor.Core
             }
         }
 
+        /// <summary>
+        /// Adds the earliest matching event older than the specified date to a collection.
+        /// </summary>
+        /// <param name="orcanodeEvents">The collection of events to update.</param>
+        /// <param name="events">The events to search for an older matching event.</param>
+        /// <param name="since">The date before which an event is considered.</param>
+        /// <param name="type">The event type to match.</param>
+        /// <returns>The updated collection ordered by descending event date.</returns>
         private static List<OrcanodeEvent> AddOlderEvent(List<OrcanodeEvent> orcanodeEvents, List<OrcanodeEvent> events, DateTime since, string type)
         {
             OrcanodeEvent? olderEvent = events.Where(e => (e.DateTimeUtc < since) && (e.Type == type)).FirstOrDefault();
@@ -799,6 +835,17 @@ namespace OrcanodeMonitor.Core
             AddOrcanodeEvent(context, logger, node, OrcanodeEventTypes.HydrophoneStream, value, url);
         }
 
+        /// <summary>
+        /// Retrieves the latest available audio sample for an Orcanode.
+        /// </summary>
+        /// <remarks>Penultimate .ts segment references are used when recent manifest entries may not yet
+        /// be available.</remarks>
+        /// <param name="node">The Orcanode whose audio sample is retrieved.</param>
+        /// <param name="unixTimestampString">The Unix timestamp identifying the HLS manifest.</param>
+        /// <param name="updateNode">Whether to update the node's manifest and last-checked timestamps.</param>
+        /// <param name="logger">The logger used while retrieving the audio sample.</param>
+        /// <returns>The latest available frequency information, or <see langword="null"/> when the manifest or audio sample is
+        /// unavailable.</returns>
         public async static Task<FrequencyInfo?> GetLatestAudioSampleAsync(Orcanode node, string unixTimestampString, bool updateNode, ILogger logger)
         {
             string url = "https://" + node.S3Bucket + ".s3.amazonaws.com/" + node.S3NodeName + "/hls/" + unixTimestampString + "/live.m3u8";
@@ -866,6 +913,14 @@ namespace OrcanodeMonitor.Core
             return lastModified;
         }
 
+        /// <summary>
+        /// Gets and analyzes an exact audio sample for an Orcanode.
+        /// </summary>
+        /// <param name="node">The Orcanode whose stream status is used during audio analysis.</param>
+        /// <param name="uri">The URI of the audio stream to analyze.</param>
+        /// <param name="logger">The logger used to record errors encountered while retrieving or analyzing the audio stream.</param>
+        /// <returns>A task that represents the asynchronous operation. The task result contains the analyzed frequency
+        /// information, or null if the audio sample could not be retrieved or analyzed.</returns>
         public async static Task<FrequencyInfo?> GetExactAudioSampleAsync(Orcanode node, Uri uri, ILogger logger)
         {
             OrcanodeOnlineStatus oldStatus = node.S3StreamStatus;
