@@ -160,7 +160,7 @@ node over some time period.
 
 ## If-This-Then-That (IFTTT) Integration
 
-The service will act as a "Shim App" in the [IFTTT Architecture](https://ifttt.com/docs/process_overview):
+The service acts as a "Shim App" in the [IFTTT Architecture](https://ifttt.com/docs/process_overview):
 
 ![IFTTT Architecture](https://web-assets.ifttt.com/packs/media/docs/architecture_diagram-731615e48160fd6438d2.png "IFTTT Architecture")
 
